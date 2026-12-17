@@ -16,11 +16,11 @@ const supabaseUrl = process.env.SUPABASE_URL;
 const supabaseKey = process.env.SUPABASE_KEY;
 const supabase = supabaseClient.createClient(supabaseUrl, supabaseKey);
 
-app.get('/', (req, res) => {
-  res.sendFile('public/Customers.html', { root: __dirname });
+app.get('/api/hospitals', async (req, res) => {
+  res.sendFile('public/hospitals.html', { root: __dirname });
 });
 
-app.get('/customers', async (req, res) => {
+app.get('/saved', async (req, res) => {
   console.log('Attempting to get all Customers');
 
   const { data, error } = await supabase.from('customer').select();
