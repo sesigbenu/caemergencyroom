@@ -61,3 +61,7 @@ nav li:hover{
     width: 36%;
     margin: 1%;
 }
+
+.clear{
+    clear: both;
+}
