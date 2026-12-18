@@ -35,6 +35,12 @@ nav li:hover{
     background-color: darkgray;
 }
 
+#main{
+    float: left;
+    width: 56%;
+    margin: 1%;
+}
+
 .box{
     background-color: white;
     border: 2px solid black;
@@ -48,4 +54,10 @@ nav li:hover{
     color: red;
     font-weight: bold;
     text-align: center;
+}
+
+#sidebar{
+    float: right;
+    width: 36%;
+    margin: 1%;
 }
