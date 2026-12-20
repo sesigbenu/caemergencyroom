@@ -1,5 +1,64 @@
 
-let selectedHospital = null;
+let hospitals = [];
+let map;
+
+function getColor(occPct) {
+  if (occPct < 80) return 'green';
+  if (occPct <= 100) return 'yellow';
+  return 'red';
+}
+
+async function loadHospitals() {
+  await fetch('/api/hospitals')
+    .then((result) => result.json())
+    .then((resultJson) => {
+      console.log('Result JSON', resultJson);
+
+      hospitals = resultJson.rows.filter((h) => typeof h.occPct === 'number');
+      hospitals.sort((a, b) => a.occPct - b.occPct);
+
+      const list = document.getElementById('hospitalList');
+      list.innerHTML = '';
+
+      hospitals.slice(0, 5).forEach((hospital) => {
+        const item = document.createElement('p');
+        item.style.cursor = 'pointer';
+        item.onclick = () => selectHospital(hospital.id);
+
+        const dot = document.createElement('span');
+        dot.className = 'dot ' + getColor(hospital.occPct);
+
+        item.appendChild(dot);
+        item.append(` ${hospital.name} - ${hospital.occPct}%`);
+        list.appendChild(item);
+      });
+
+      addMarkers();
+    });
+}
+
+function selectHospital(id) {
+  selectedHospital = hospitals.find((h) => h.id === id);
+
+  const box = document.getElementById('selected');
+  box.innerHTML = '';
+
+  const name = document.createElement('h3');
+  name.textContent = selectedHospital.name;
+
+  const info = document.createElement('p');
+  info.textContent =
+    `Occupancy: ${selectedHospital.occPct}% | Waiting: ${selectedHospital.waiting} | ` +
+    `Doctor wait: ${selectedHospital.docWaitMin ?? 'N/A'} min`;
+
+  const saveButton = document.createElement('button');
+  saveButton.textContent = 'Save this hospital';
+  saveButton.onclick = saveHospital;
+
+  box.appendChild(name);
+  box.appendChild(info);
+  box.appendChild(saveButton);
+}
 
 async function saveHospital() {
   await fetch(`/api/saved`, {
@@ -16,6 +75,7 @@ async function saveHospital() {
 
   await loadSaved();
 }
+
 
 async function loadSaved() {
   await fetch('/api/saved')
@@ -59,35 +119,34 @@ async function loadSaved() {
 }
 
 function loadMap() {
-    var map = L.map('map').setView([32.5, -95], 18);
+  map = L.map('map').setView([47.5, -71], 5);
 
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 19,
-        attribution:
-            '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-    }).addTo(map);
-
-    for (let i = 1; i <= 3; i++) {
-        const latitude = getRandomInRange(30, 35, 3);
-        const longitude = getRandomInRange(-90, -100, 3);
-
-        L.marker([latitude, longitude]).addTo(map);
-
-        const markerText = document.createElement('h4');
-        markerText.textContent = 'Marker $[i]: Latitude: ${latitude}, Longitude: ${longitude} ';
-        container.appendChild(markerText);
-
-        const localityText = document.createElement('p');
-        container.appendChild(localityText);
-
-        fetch('https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&longitude=${longitude}&localityLanguage=en')
-            .then(response => response.json())
-            .then(data => {
-                localityText.textContent = 'Locality: ${data.locality}';
-            });
-
-    }
-    
-
-
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution:
+      '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+  }).addTo(map);
 }
+
+function addMarkers() {
+  hospitals.forEach((hospital) => {
+    if (typeof hospital.lat !== 'number' || typeof hospital.lng !== 'number') return;
+
+    L.circleMarker([hospital.lat, hospital.lng], {
+      radius: 7,
+      color: 'black',
+      weight: 1,
+      fillColor: getColor(hospital.occPct),
+      fillOpacity: 1,
+    })
+      .addTo(map)
+      .bindTooltip(`${hospital.name} (${hospital.occPct}%)`)
+      .on('click', () => selectHospital(hospital.id));
+  });
+}
+
+window.onload = function () {
+  loadMap();
+  loadHospitals();
+  loadSaved();
+};
