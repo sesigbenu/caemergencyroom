@@ -85,3 +85,11 @@ nav li:hover{
 .red{
     background-color: red;
 }
+
+#map{
+    height: 350px;
+}
+
+.chart-box{
+    height: 200px;
+}

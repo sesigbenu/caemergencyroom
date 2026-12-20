@@ -1,6 +1,7 @@
 
 let hospitals = [];
 let map;
+let selectedHospital = null;
 
 function getColor(occPct) {
   if (occPct < 80) return 'green';
