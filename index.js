@@ -1,7 +1,6 @@
 const express = require('express');
 const bodyParser = require('body-parser');
 const supabaseClient = require('@supabase/supabase-js');
-const { isValidStateAbbreviation } = require('usa-state-validator');
 const dotenv = require('dotenv');
 
 const app = express();
@@ -16,14 +15,95 @@ const supabaseUrl = process.env.SUPABASE_URL;
 const supabaseKey = process.env.SUPABASE_KEY;
 const supabase = supabaseClient.createClient(supabaseUrl, supabaseKey);
 
-app.get('/api/hospitals', async (req, res) => {
-  res.sendFile('public/hospitals.html', { root: __dirname });
+const API = 'https://sante.handled.tools/api';
+
+
+async function getJson(path) {
+  const response = await fetch(API + path);
+  if (!response.ok) {
+    throw new Error(`Urgences Quebec API returned ${response.status}`);
+  }
+  return response.json();
+}
+
+app.get('/', (req, res) => {
+  res.sendFile('public/home.html', { root: __dirname });
 });
 
-app.get('/saved', async (req, res) => {
-  console.log('Attempting to get all Customers');
+// Should display live map I think 
 
-  const { data, error } = await supabase.from('customer').select();
+app.get('/api/hospitals', async (req, res) => {
+  console.log('Attempting to get hospitals');
+  try {
+    const [now, facilities] = await Promise.all([
+      getJson('/now'),
+      getJson('/facilities'),
+    ]);
+
+    const locations = {};
+    facilities.rows.forEach((f) => {
+      locations[f.id] = f;
+    });
+
+    const rows = now.rows.map((hospital) => {
+      const facility = locations[hospital.id] || {};
+      return { ...hospital, lat: facility.lat, lng: facility.lng, address: facility.address };
+    });
+
+    res.json({ updatedAt: now.updatedAt, rows: rows });
+  } catch (error) {
+    console.log(`Error: ${error.message}`);
+    res.statusCode = 502;
+    res.json({ message: 'Could not load hospital data' });
+  }
+});
+
+// walk in clinics
+
+app.get('/api/clinics', async (req, res) => {
+  console.log('Attempting to get walk-in clinics');
+  try {
+    const data = await getJson('/cliniques');
+    const clinics = data.snap.clinics.map((c) => ({
+      name: c.name,
+      rts: c.rts,
+      rtsName: c.rtsName,
+    }));
+    res.json(clinics);
+  } catch (error) {
+    console.log(`Error: ${error.message}`);
+    res.statusCode = 502;
+    res.json({ message: 'Could not load clinic data' });
+  }
+});
+
+// Last 7 days of data 
+
+app.get('/api/history/:id', async (req, res) => {
+  console.log(`Attempting to get history for ${req.params.id}`);
+  if (!/^\d+$/.test(req.params.id)) {
+    res.statusCode = 400;
+    res.json({ message: 'Invalid hospital id' });
+    return;
+  }
+  try {
+    const data = await getJson(`/facility/${req.params.id}/history?days=7&bucket=hour`);
+    res.json(data);
+  } catch (error) {
+    console.log(`Error: ${error.message}`);
+    res.statusCode = 502;
+    res.json({ message: 'Could not load history data' });
+  }
+});
+
+// DATABASE READ: saved hospitals
+app.get('/api/saved', async (req, res) => {
+  console.log('Attempting to get saved hospitals');
+
+  const { data, error } = await supabase
+    .from('saved_hospitals')
+    .select()
+    .order('created_at', { ascending: false });
 
   if (error) {
     console.log(`Error: ${JSON.stringify(error)}`);
@@ -37,32 +117,22 @@ app.get('/saved', async (req, res) => {
   }
 });
 
-app.post('/customer', async (req, res) => {
-  console.log('Attempting to add Customer');
+// DATABASE WRITE: save a hospital
+app.post('/api/saved', async (req, res) => {
+  console.log('Attempting to save hospital');
   console.log(`Request: ${JSON.stringify(req.body)}`);
 
-  const firstName = req.body.firstName;
-  const lastName = req.body.lastName;
-  const state = req.body.state;
+  const { hospital_id, hospital_name, occ_pct } = req.body;
 
-  if (!isValidStateAbbreviation(state)) {
-    console.log(`State: ${state} is Invalid`);
+  if (!hospital_id || !hospital_name) {
     res.statusCode = 400;
-    res.json({
-      message: `${state} is not a valid 2 Letter Abbreviation for a state`,
-    });
+    res.json({ message: 'hospital_id and hospital_name are required' });
     return;
   }
 
   const { data, error } = await supabase
-    .from('customer')
-    .insert([
-      {
-        customer_first_name: firstName,
-        customer_last_name: lastName,
-        customer_state: state,
-      },
-    ])
+    .from('saved_hospitals')
+    .upsert([{ hospital_id, hospital_name, occ_pct }], { onConflict: 'hospital_id' })
     .select();
 
   if (error) {
