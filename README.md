@@ -22,7 +22,6 @@ It uses the public [Urgences Quebec API](https://sante.handled.tools/api), which
 
 ## Developer Manual
 
-See the [Developer Manual](#developer-manual-1) below, also saved as [docs/developer-manual.md](docs/developer-manual.md).
 
 ---
 
