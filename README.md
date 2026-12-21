@@ -1,5 +1,7 @@
 # ER Wait Finder
 
+### Sesi Gbenu, Leslie Ekeh
+
 **Live site:** https://quebecemergencyroom.vercel.app/
 
 ## Description
