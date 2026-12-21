@@ -184,6 +184,7 @@ window.onload = function () {
   loadMap();
   loadHospitals();
   loadSaved();
+  loadClinics();
 };
 
 let chart;
@@ -236,9 +237,3 @@ async function loadHistory(id) {
     });
 }
 
-window.onload = function () {
-  loadMap();
-  loadHospitals();
-  loadClinics();
-  loadSaved();
-};
