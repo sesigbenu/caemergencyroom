@@ -34,18 +34,26 @@
 
             <div class="box">
                 <h2>Selected Hospital</h2>
-                <h3>Hospital you've selected(will figure this out later)</h3>
+                <div id="selected"><p>Click a dot on the map or a hospital in the list.</p></div>
+                <div class="chart-box"><canvas id="historyChart"></canvas></div>
+                <p id="usual"></p>
             </div>
         </div>
 
         <div id="sidebar">
             <div class="box">
-                <h2>Least crowded ER(will figure this out later)</h2>
+                <h2>ERs with Low Crowd Level: </h2>
+                <div id="hospitalList"></div>
             </div>
 
             <div class="box">
-                <h3>ER full? Walk-in clinics(API stuff to figure out again)</h3>
-                <p>Select a hospital to see the walk-in clinics in its region.(and some more)</p>
+                <h3>ER full? List of Walk-in Clinics</h3>
+                <div id="clinicList"><p>Select a hospital to see available walk in clinics nearby. </p>
+            </div>
+
+            <div class="box">
+                <h3> Hospitals You've Saved: </h3>
+                <div id="savedList"></div>
             </div>
 
             <div class="box" id="emergency">Emergency? Call 911.</div>

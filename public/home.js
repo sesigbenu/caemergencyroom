@@ -59,6 +59,7 @@ function selectHospital(id) {
   box.appendChild(name);
   box.appendChild(info);
   box.appendChild(saveButton);
+    loadHistory(id);
 }
 
 async function saveHospital() {
@@ -152,3 +153,52 @@ window.onload = function () {
   loadSaved();
 };
 
+let chart;
+
+
+async function loadHistory(id) {
+  await fetch(`/api/history/${id}`)
+    .then((result) => result.json())
+    .then((resultJson) => {
+      console.log('History', resultJson);
+
+      const rows = (resultJson.rows || []).filter((r) => typeof r.occ_pct === 'number');
+
+      if (rows.length === 0) {
+        document.getElementById('usual').textContent = 'No history available for this hospital.';
+        return;
+      }
+
+      
+      const last24 = rows.slice(-24);
+
+      // Usual occupancy for this hour of the day, averaged over the last 7 days
+      const hour = rows[rows.length - 1].ts.slice(11, 13);
+      const sameHour = rows.filter((r) => r.ts.slice(11, 13) === hour);
+      const usual = sameHour.reduce((sum, r) => sum + r.occ_pct, 0) / sameHour.length;
+
+      document.getElementById('usual').textContent =
+        `Last 24 hours. Usual for this hour: ${Math.round(usual)}%`;
+
+      
+      if (chart) {
+        chart.destroy();
+      }
+
+      chart = new Chart(document.getElementById('historyChart'), {
+        type: 'line',
+        data: {
+          labels: last24.map((r) => r.ts.slice(11, 16)),
+          datasets: [
+            {
+              label: 'Occupancy %',
+              data: last24.map((r) => r.occ_pct),
+              borderColor: '#444444',
+              tension: 0.3,
+            },
+          ],
+        },
+        options: { maintainAspectRatio: false },
+      });
+    });
+}
