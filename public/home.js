@@ -2,6 +2,7 @@
 let hospitals = [];
 let map;
 let selectedHospital = null;
+let clinics = [];
 
 function getColor(occPct) {
   if (occPct < 80) return 'green';
@@ -59,6 +60,7 @@ function selectHospital(id) {
   box.appendChild(name);
   box.appendChild(info);
   box.appendChild(saveButton);
+    showClinics();
     loadHistory(id);
 }
 
@@ -77,6 +79,37 @@ async function saveHospital() {
 
   await loadSaved();
 }
+
+async function loadClinics() {
+  await fetch('/api/clinics')
+    .then((result) => result.json())
+    .then((resultJson) => {
+      console.log('Clinics', resultJson);
+      clinics = Array.isArray(resultJson) ? resultJson : [];
+    });
+}
+
+function showClinics() {
+  const container = document.getElementById('clinicList');
+  container.innerHTML = '';
+
+  // Clinic region codes start with the hospital's region code
+  const nearby = clinics
+    .filter((c) => String(c.rts).startsWith(selectedHospital.regionCode))
+    .slice(0, 5);
+
+  if (nearby.length === 0) {
+    container.textContent = 'No walk-in clinics found for this region.';
+    return;
+  }
+
+  nearby.forEach((clinic) => {
+    const item = document.createElement('p');
+    item.textContent = clinic.name;
+    container.appendChild(item);
+  });
+}
+
 
 
 async function loadSaved() {
@@ -202,3 +235,10 @@ async function loadHistory(id) {
       });
     });
 }
+
+window.onload = function () {
+  loadMap();
+  loadHospitals();
+  loadClinics();
+  loadSaved();
+};
