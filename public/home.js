@@ -151,3 +151,4 @@ window.onload = function () {
   loadHospitals();
   loadSaved();
 };
+
